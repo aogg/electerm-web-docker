@@ -7,27 +7,32 @@ LABEL maintainer="ZHAO Xudong <zxdong@gmail.com>"
 LABEL description="This is Docker image for electerm-web"
 LABEL url="https://github.com/electerm/electerm-web-docker"
 LABEL vendor="electerm"
-LABEL version="1.0.1"
+LABEL version="2.34.58"
 
 # Install the build tools necessary for node-gyp
-RUN apt-get update && apt-get install -y git python-is-python3 make build-essential g++
+RUN apt-get update && apt-get install -y git python-is-python3 make build-essential g++ \
 # Create the electerm user and group
-RUN groupadd -r electerm && useradd -r -g electerm -d /home/electerm -s /bin/bash electerm
-RUN mkdir /home/electerm
+&& groupadd -r electerm && useradd -r -g electerm -d /home/electerm -s /bin/bash electerm \
+&& mkdir /home/electerm \
 # Set the ownership and permissions of the home directory
-RUN chown -R electerm:electerm /home/electerm && chmod 755 /home/electerm
+&& chown -R electerm:electerm /home/electerm && chmod 755 /home/electerm
 USER electerm
 # RUN chown -R electerm:electerm /home/electerm
 WORKDIR /app
-RUN chown -R electerm:electerm /app
+RUN chown -R electerm:electerm /app \
 # Set the working directory in the Docker container
-
-RUN git clone --depth 1 https://github.com/electerm/electerm-web.git
-RUN cd electerm-web
+&& git clone --depth 1 https://github.com/electerm/electerm-web.git
 WORKDIR /app/electerm-web
-RUN npm install
-RUN npm run build
-RUN cp .sample.env .env
+RUN npm un @playwright/test chai playwright \
+&& npm i \
+&& npm run build \
+&& cp .sample.env .env \
+&& npm prune --production \
+&& npm cache clean --force
+
+USER root
+RUN apt-get remove -y git python-is-python3 make build-essential g++
+RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 
 USER electerm
 WORKDIR /app/electerm-web
